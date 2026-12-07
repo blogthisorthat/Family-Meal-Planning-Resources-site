@@ -1,4 +1,5 @@
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const BUDGET_SIX = ['Black Bean Quesadillas','Chicken Fried Rice','Spaghetti Marinara','Loaded Baked Potatoes','Chicken Noodle Soup','Breakfast for Dinner','Slow Cooker Chili'];
 const CATS = ['Produce','Meat & Seafood','Dairy & Eggs','Bakery','Pantry','Frozen','Drinks','Household','Other'];
 
 const MEALS = [
@@ -51,5 +52,18 @@ function pickPlan(size,budget){const target=budget>0?budget:95*(size/4),meals=[.
 function generateMealPlan(){const size=familyCount(),budget=budgetValue(),{selected,total,minPossible}=pickPlan(size,budget);DAYS.forEach((day,i)=>{const meal=selected[i];state.days[day]={meal:meal.name,notes:'',ingredients:suggestedIngredients(meal)};});byId('planName').value=`Generated ${size}-Person Meal Plan`;state.checked={};renderPlanner();renderGrocery();save();updateGeneratorSummary();if(budget&&minPossible>budget)toast(`Generated the lowest-cost mix available. Estimated dinners are $${total.toFixed(0)}, above the $${budget.toFixed(0)} target.`,'warn');else toast(`Generated 7 dinners for about $${total.toFixed(0)} in estimated ingredients.`);document.querySelector('#planner').scrollIntoView({behavior:'smooth'});}
 function updateGeneratorSummary(){const box=byId('generatorStatus');if(!box)return;const size=familyCount(),budget=budgetValue(),estimate=estimatePlanCost();box.textContent=estimate?`Current plan estimate: $${estimate.toFixed(0)} for ${size} people${budget?` · budget target $${budget.toFixed(0)}`:''}.`:`Set your family size${budget?' and budget':''}, then generate a full seven-night plan.`;}
 function loadExample(){byId('familySize').value=4;byId('budget').value=85;const names=['Chicken Tacos','Spaghetti with Meat Sauce','Sheet Pan Chicken and Vegetables','Black Bean Quesadillas','Homemade Pizza','Breakfast for Dinner','Slow Cooker Chili'];DAYS.forEach((d,i)=>{const meal=mealMatch(names[i]);state.days[d]={meal:meal.name,notes:'',ingredients:suggestedIngredients(meal)};});byId('planName').value='Example Family Week';renderPlanner();renderGrocery();save();updateGeneratorSummary();document.querySelector('#planner').scrollIntoView({behavior:'smooth'});}
+function loadBudgetExample(){
+  const meals=BUDGET_SIX.map(name=>MEALS.find(meal=>meal.name===name));
+  if(meals.some(meal=>!meal))return toast('The example is unavailable right now. Your plan was not changed.','warn');
+  if(DAYS.some(day=>state.days[day].meal||state.days[day].notes||state.days[day].ingredients.length)&&!confirm('Load the example and replace the seven dinner entries on this device? Your manually added grocery items will stay.'))return;
+  byId('familySize').value=6;byId('budget').value=75;byId('planName').value='Budget Dinners for Six';
+  DAYS.forEach((day,index)=>{const meal=meals[index];state.days[day]={meal:meal.name,notes:'',ingredients:suggestedIngredients(meal)};});
+  state.checked={};renderPlanner();renderGrocery();save();updateGeneratorSummary();
+  byId('familySize').dispatchEvent(new Event('input'));byId('budget').dispatchEvent(new Event('input'));
+  toast('Loaded seven budget dinners and their grocery list.');byId('planner').scrollIntoView({behavior:'smooth'});
+}
 function toast(message,type='ok'){let el=byId('plannerToast');if(!el){el=document.createElement('div');el.id='plannerToast';document.body.appendChild(el);}el.textContent=message;el.className='planner-toast '+type;el.classList.add('show');clearTimeout(window.__plannerToast);window.__plannerToast=setTimeout(()=>el.classList.remove('show'),3500);}
 function init(){const data=document.createElement('datalist');data.id='meal-library';data.innerHTML=mealOptions();document.body.appendChild(data);loadSaved();renderPlanner();renderGrocery();updateGeneratorSummary();['planName','budget'].forEach(id=>byId(id).addEventListener('input',()=>{save();renderGrocery();updateGeneratorSummary();}));byId('familySize').addEventListener('change',()=>{rescaleSuggestedIngredients();updateGeneratorSummary();});byId('familySize').addEventListener('input',()=>{save();updateGeneratorSummary();});} init();
+byId('planner-start')?.addEventListener('submit',event=>{event.preventDefault();generateMealPlan();});
+if(new URLSearchParams(location.search).get('example')==='budget-six')byId('budgetPreset').hidden=false;
+byId('loadBudgetPreset')?.addEventListener('click',loadBudgetExample);

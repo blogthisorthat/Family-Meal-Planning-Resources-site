@@ -5,12 +5,12 @@ const SITE_NAV = `
   <a class="brand" href="/">Family Meal Planning Tools</a>
   <div class="navlinks site-nav-links" aria-label="Main navigation">
     <a href="/#planner">Planner</a>
-    <a href="/recipe-scaler.html">Recipe Scaler</a>
-    <a href="/weekly-meal-planning-guide.html">Weekly Guide</a>
-    <a href="/budget-meal-planning.html">Budget Meals</a>
-    <a href="/grocery-list-planning.html">Grocery Lists</a>
-    <a href="/meal-planning-by-family-size.html">Family Size</a>
-    <a href="/about.html">About</a>
+    <a href="/recipe-scaler">Recipe Scaler</a>
+    <a href="/weekly-meal-planning-guide">Weekly Guide</a>
+    <a href="/budget-meal-planning">Budget Meals</a>
+    <a href="/grocery-list-planning">Grocery Lists</a>
+    <a href="/meal-planning-by-family-size">Family Size</a>
+    <a href="/about">About</a>
     <a href="https://themanthatcookssometimes.blogspot.com/" target="_blank" rel="noopener">Recipe Blog</a>
   </div>`;
 
@@ -57,14 +57,9 @@ export default {
 
     if (url.pathname === '/' || url.pathname === '/index.html') {
       rewriter = rewriter
-        .on('.hero .wrap', {
-          element(element) {
-            element.append('<div style="margin-top:1.25rem;background:#fff;border:1px solid #dedfd8;border-radius:16px;padding:1rem 1.1rem;max-width:850px;box-shadow:0 10px 28px rgba(24,49,40,.06)"><strong style="color:#315849">👨‍🍳 Dad/Husband Mode:</strong> Built for busy dads and husbands who want to handle dinner without turning meal planning into a second job.<br><span style="color:#66756d;font-size:.92rem"><strong>Wives:</strong> if “What’s for dinner?” keeps bouncing back to you, send him this site. We gave him buttons, quantities, and a grocery list — it’ll be fun!</span></div>', { html: true });
-          }
-        })
         .on('.resources-grid', {
           element(element) {
-            element.append('<a class="resource-card" href="/recipe-scaler.html"><strong>Recipe URL Ingredient Scaler</strong><span>Paste a recipe URL, extract its ingredient list, scale quantities for your family size, and add it to the weekly planner.</span></a>', { html: true });
+            element.append('<a class="resource-card" href="/recipe-scaler"><strong>Recipe URL Ingredient Scaler</strong><span>Paste a recipe URL, extract its ingredient list, scale quantities for your family size, and add it to the weekly planner.</span></a>', { html: true });
           }
         });
     }
@@ -124,7 +119,7 @@ async function fetchHtml(initialUrl) {
       redirect: 'manual',
       headers: {
         'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
-        'User-Agent': 'FamilyMealPlanningToolsRecipeImporter/1.1 (+https://familymealplanningtools.com/recipe-scaler.html)'
+        'User-Agent': 'FamilyMealPlanningToolsRecipeImporter/1.1 (+https://familymealplanningtools.com/recipe-scaler)'
       }
     });
 
