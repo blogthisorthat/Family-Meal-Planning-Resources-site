@@ -31,6 +31,21 @@ copyBtn.addEventListener('click', copyIngredients);
 printBtn.addEventListener('click', () => window.print());
 plannerBtn.addEventListener('click', addToPlanner);
 
+// Prefill only; a visitor must choose Find Ingredients to send a request.
+const sharedRecipe = new URLSearchParams(location.search).get('recipe');
+if (sharedRecipe && sharedRecipe.length <= 2048) {
+  try {
+    const parsed = new URL(sharedRecipe);
+    if (['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password) {
+      recipeUrl.value = parsed.href;
+    }
+  } catch { /* Leave the field blank for malformed links. */ }
+}
+document.getElementById('fillDemo')?.addEventListener('click', () => {
+  recipeUrl.value = 'https://themanthatcookssometimes.blogspot.com/2026/12/crispy-black-bean-and-corn-quesadillas.html';
+  recipeUrl.focus();
+});
+
 function showStatus(message, error = false) {
   statusBox.textContent = message;
   statusBox.classList.remove('hidden', 'error');
