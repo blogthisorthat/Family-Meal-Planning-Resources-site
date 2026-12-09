@@ -35,14 +35,47 @@ const byId=id=>document.getElementById(id); const familyCount=()=>Math.max(1,Num
 function mealMatch(name){const q=String(name||'').trim().toLowerCase();if(!q)return null;return MEALS.find(m=>m.name.toLowerCase()===q)||MEALS.find(m=>m.name.toLowerCase().includes(q))||MEALS.find(m=>q.includes(m.name.toLowerCase()));}
 function formatNumber(n){if(Number.isInteger(n))return String(n);if(Math.abs(n*2-Math.round(n*2))<.001)return String(Math.round(n*2)/2);return String(Math.round(n*10)/10);}
 function scaledQty(baseQty,unit,mode,size){let value=baseQty*(size/4);if(mode==='ceil')value=Math.ceil(value);else if(mode==='whole')value=Math.max(1,Math.round(value));else value=Math.max(.1,Math.round(value*10)/10);const singular={cans:'can',cartons:'carton',eggs:'egg',tortillas:'tortilla',buns:'bun',bananas:'banana',tomatoes:'tomato',peppers:'pepper','dough balls':'dough ball'};return `${formatNumber(value)} ${value===1&&singular[unit]?singular[unit]:unit}`.trim();}
-function suggestedIngredients(meal){const size=familyCount();return meal.ingredients.map(([name,qty,unit,category,mode])=>({name,qty:scaledQty(qty,unit,mode,size),category,sourceMeal:meal.name}));}
+function suggestedIngredients(meal){
+  const size=familyCount();
+  return meal.ingredients.map(([name,qty,unit,category,mode])=>({name,qty:scaledQty(qty,unit,mode,size),category,sourceMeal:meal.name,sourceIngredient:name+'|'+category}));
+}
 function estimateMealCost(meal,size=familyCount()){return meal?meal.costPerServing*size:0;} function estimatePlanCost(){return DAYS.reduce((sum,d)=>sum+estimateMealCost(mealMatch(state.days[d].meal)),0);} function mealOptions(){return MEALS.map(m=>`<option value="${esc(m.name)}"></option>`).join('');}
-function renderPlanner(){const root=byId('plannerGrid');root.innerHTML='';DAYS.forEach(day=>{const d=state.days[day],match=mealMatch(d.meal),card=document.createElement('article');card.className='meal-card';card.innerHTML=`<div class="meal-card-header"><b>${day}</b><span>${match?`Est. $${estimateMealCost(match).toFixed(0)}`:'Dinner'}</span></div><input list="meal-library" placeholder="Type or choose a meal" value="${esc(d.meal)}" oninput="setDay('${day}','meal',this.value)" onblur="maybeSuggest('${day}')"><div class="meal-assist-row"><button class="small-btn" onclick="suggestForDay('${day}')">✨ Suggest ingredients</button>${match?`<small>${esc(match.name)} matched · scaled for ${familyCount()}</small>`:'<small>Choose a suggested meal for automatic quantities.</small>'}</div><textarea placeholder="Optional notes: leftovers, prep ahead…" oninput="setDay('${day}','notes',this.value)">${esc(d.notes)}</textarea><div class="ingredients-box"><strong>Ingredients to buy</strong><div id="ingredients-${day}"></div><button class="small-btn" onclick="addIngredient('${day}')">+ Add ingredient</button></div>`;root.appendChild(card);renderIngredients(day);});}
+function renderPlanner(){const root=byId('plannerGrid');root.innerHTML='';DAYS.forEach(day=>{const d=state.days[day],match=mealMatch(d.meal),card=document.createElement('article');card.className='meal-card';card.innerHTML=`<div class="meal-card-header"><b>${day}</b><span>${match?`Est. $${estimateMealCost(match).toFixed(0)}`:'Dinner'}</span></div><input list="meal-library" placeholder="Type or choose a meal" value="${esc(d.meal)}" oninput="setDay('${day}','meal',this.value)" onblur="maybeSuggest('${day}')"><div class="meal-assist-row"><button class="small-btn" onclick="suggestForDay('${day}')">✨ Suggest ingredients</button>${match?`<small>${esc(match.name)} matched · new suggestions for ${familyCount()}</small>`:'<small>Choose a suggested meal for automatic quantities.</small>'}</div><textarea placeholder="Optional notes: leftovers, prep ahead…" oninput="setDay('${day}','notes',this.value)">${esc(d.notes)}</textarea><div class="ingredients-box"><strong>Ingredients to buy</strong><div id="ingredients-${day}"></div><button class="small-btn" onclick="addIngredient('${day}')">+ Add ingredient</button></div>`;root.appendChild(card);renderIngredients(day);});}
 function renderIngredients(day){const r=byId('ingredients-'+day);if(!r)return;r.innerHTML='';state.days[day].ingredients.forEach((it,i)=>{const row=document.createElement('div');row.className='ingredient-row';row.innerHTML=`<input placeholder="Ingredient" value="${esc(it.name)}" oninput="updateIngredient('${day}',${i},'name',this.value)"><input placeholder="Qty" value="${esc(it.qty)}" oninput="updateIngredient('${day}',${i},'qty',this.value)"><select onchange="updateIngredient('${day}',${i},'category',this.value)">${CATS.map(c=>`<option ${c===it.category?'selected':''}>${c}</option>`).join('')}</select><button class="icon-btn" onclick="removeIngredient('${day}',${i})" aria-label="Remove ingredient">×</button>`;r.appendChild(row);});if(!state.days[day].ingredients.length)r.innerHTML='<small>No ingredients added yet.</small>';}
 function setDay(day,key,value){state.days[day][key]=value;save();renderGrocery();updateGeneratorSummary();}
-function maybeSuggest(day){const d=state.days[day],match=mealMatch(d.meal);if(match&&d.ingredients.length===0)suggestForDay(day,false);} function suggestForDay(day,notify=true){const match=mealMatch(state.days[day].meal);if(!match){if(notify)alert('Choose a meal from the suggestions first, or type a meal name that closely matches one in the library.');return;}state.days[day].meal=match.name;state.days[day].ingredients=suggestedIngredients(match);renderPlanner();renderGrocery();save();if(notify)toast(`${match.name} ingredients added for ${familyCount()} people.`);}
-function rescaleSuggestedIngredients(){DAYS.forEach(day=>{const match=mealMatch(state.days[day].meal);if(!match)return;const hasSuggested=state.days[day].ingredients.some(i=>i.sourceMeal===match.name);if(hasSuggested)state.days[day].ingredients=suggestedIngredients(match);});renderPlanner();renderGrocery();save();}
-function addIngredient(day,it={name:'',qty:'',category:'Pantry'}){state.days[day].ingredients.push(it);renderIngredients(day);save();renderGrocery();} function updateIngredient(day,i,key,value){state.days[day].ingredients[i][key]=value;save();renderGrocery();} function removeIngredient(day,i){state.days[day].ingredients.splice(i,1);renderIngredients(day);save();renderGrocery();}
+function maybeSuggest(day){
+  const d=state.days[day],match=mealMatch(d.meal);
+  if(match&&d.ingredients.length===0&&d.clearedIngredientMeal!==match.name)suggestForDay(day,false);
+}
+function suggestForDay(day,notify=true){
+  const d=state.days[day],match=mealMatch(d.meal);
+  if(!match){if(notify)alert('Choose a meal from the suggestions first, or type a meal name that closely matches one in the library.');return;}
+  if(notify&&d.ingredients.length&&!confirm('Replace this dinner’s ingredient list with fresh suggestions? Any edits or ingredients you added for this dinner will be replaced.'))return;
+  d.meal=match.name;d.ingredients=suggestedIngredients(match);delete d.clearedIngredientMeal;
+  renderPlanner();renderGrocery();save();if(notify)toast(`${match.name} ingredients added for ${familyCount()} people.`);
+}
+function rescaleSuggestedIngredients(){
+  DAYS.forEach(day=>{
+    const d=state.days[day],match=mealMatch(d.meal);
+    if(!match)return;
+    const quantities=new Map(suggestedIngredients(match).map(i=>[i.sourceIngredient,i.qty]));
+    // Existing lists without provenance may include edits; leave them as saved.
+    for(const row of d.ingredients)
+      if(row.sourceMeal===match.name&&quantities.has(row.sourceIngredient))row.qty=quantities.get(row.sourceIngredient);
+  });
+  renderPlanner();renderGrocery();save();
+}
+function addIngredient(day,it={name:'',qty:'',category:'Pantry'}){state.days[day].ingredients.push(it);renderIngredients(day);save();renderGrocery();}
+function updateIngredient(day,i,key,value){
+  const row=state.days[day].ingredients[i];if(row[key]===value)return;
+  row[key]=value;delete row.sourceIngredient;delete row.sourceMeal;
+  save();renderGrocery();
+}
+function removeIngredient(day,i){
+  const d=state.days[day];d.ingredients.splice(i,1);
+  if(!d.ingredients.length){const match=mealMatch(d.meal);if(match)d.clearedIngredientMeal=match.name;}
+  renderIngredients(day);save();renderGrocery();
+}
 function addCustomItem(){const name=byId('customItem').value.trim();if(!name)return;state.custom.push({name,qty:byId('customQty').value.trim(),category:byId('customCategory').value});byId('customItem').value='';byId('customQty').value='';save();renderGrocery();}
 // Add only unambiguous, same-unit quantities. Keep fractions, ranges, and
 // incompatible units as separate contributions instead of guessing conversions.
